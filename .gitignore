@@ -1,0 +1,25 @@
+# Data and large artifacts live outside the repo (see CLAUDE.md, "Local layout")
+data/
+*.pgn
+*.pgn.zst
+*.parquet
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Tools and third-party clones
+bin/
+third_party/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick vs Stockfish: evaluation</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="viz-root">
+<header class="top">
+  <div>
+    <h1>Pick vs Stockfish #1</h1>
+    <p class="sub">Real positions from Lichess blitz games, each move played out many times by a different human model (Maia-2).</p>
+  </div>
+  <nav class="pages"><a href="/">Explorer</a><a href="/eval" aria-current="page">Evaluation</a>
+    <select id="run" aria-label="Evaluation run"></select></nav>
+</header>
+
+<main class="eval">
+  <div id="empty" class="empty" hidden>
+    <p>No evaluation results yet. Run <code>python scripts/eval_pick_vs_sf.py</code>; this page reads <code>data/eval/&lt;run&gt;/summary.json</code>.</p>
+  </div>
+
+  <div id="content" hidden>
+    <section class="tiles" id="tiles"></section>
+
+    <article class="layer">
+      <header><span class="num">1</span><h2>How the simulated games ended</h2>
+        <p>All play-outs pooled, from the side that chose the move. Games still unfinished after <span data-maxplies></span> plies were adjudicated by Stockfish.</p></header>
+      <div id="wdl"></div>
+    </article>
+
+    <article class="layer">
+      <header><span class="num">2</span><h2>Distribution across positions</h2>
+        <p>Each position's score after the pick minus its score after Stockfish #1, in points per 100 games. The dashed line is what play-out noise alone would produce if the two moves were equal.</p></header>
+      <div id="hist"></div>
+    </article>
+
+    <article class="layer">
+      <header><span class="num">3</span><h2>Where does the difference come from?</h2>
+        <p>Mean difference with a 95% bootstrap interval, by group. Intervals that cross zero are not distinguishable from no difference.</p></header>
+      <div id="groups"></div>
+    </article>
+
+    <article class="layer">
+      <header><span class="num">4</span><h2>Does the simulator still depend on the position?</h2>
+        <p>Score after Stockfish #1 by Stockfish's evaluation. Simulated games should rise from losing to winning like real ones; if they stayed near 50%, the test could not detect anything.</p></header>
+      <div class="legend" id="legend-sanity"></div>
+      <div id="sanity"></div>
+      <p class="footnote" id="sanity-note"></p>
+    </article>
+
+    <article class="layer">
+      <header><span class="num">5</span><h2>What happened in the real games</h2>
+        <p>Where the player actually chose one of the two moves. Confounded: players chose these moves for their own reasons. Compared against Maia-3's expectation before the move.</p></header>
+      <div id="real"></div>
+    </article>
+
+    <article class="layer">
+      <header><span class="num">6</span><h2>Positions</h2>
+        <p>Click a row to open the position in the explorer.</p>
+        <button id="all-toggle" class="link">Show all</button></header>
+      <div id="positions"></div>
+    </article>
+    <p class="footnote" id="settings"></p>
+  </div>
+</main>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="/eval.js"></script>
+</body>
+</html>

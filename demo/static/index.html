@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practical move explorer</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="viz-root">
+<header class="top">
+  <div>
+    <h1>Practical move explorer</h1>
+    <p class="sub">Which move scores best against a human of a given rating, layer by layer. For preparation and post-game analysis only.</p>
+  </div>
+  <div style="text-align:right">
+    <nav class="pages"><a href="/" aria-current="page">Explorer</a><a href="/eval">Evaluation</a></nav>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="left">
+    <div class="board-wrap">
+      <svg id="board" viewBox="0 0 800 800" role="img" aria-label="Chess board"></svg>
+      <div id="preview-note" class="preview-note" hidden></div>
+    </div>
+    <div class="nav">
+      <button id="nav-start" title="Start (Home)">&#x23EE;</button>
+      <button id="nav-back" title="Back (Left arrow)">&#x25C0;</button>
+      <button id="nav-fwd" title="Forward (Right arrow)">&#x25B6;</button>
+      <button id="nav-end" title="End (End)">&#x23ED;</button>
+      <button id="flip" title="Flip board (F)">Flip</button>
+      <button id="reset" title="New game">Reset</button>
+    </div>
+    <div id="movelist" class="movelist" aria-label="Moves"></div>
+    <details class="io">
+      <summary>Load a position or game</summary>
+      <label>FEN <input id="fen-input" type="text" spellcheck="false" placeholder="paste a FEN"></label>
+      <button id="fen-load">Load FEN</button>
+      <label>PGN <textarea id="pgn-input" rows="5" spellcheck="false" placeholder="paste a PGN (ratings are read from its headers)"></textarea></label>
+      <button id="pgn-load">Import PGN</button>
+    </details>
+  </section>
+
+  <section class="right">
+    <form id="controls" class="controls" onsubmit="return false">
+      <label>White rating <input id="white-elo" type="number" min="400" max="3000" step="50" value="1500"></label>
+      <label>Black rating <input id="black-elo" type="number" min="400" max="3000" step="50" value="1500"></label>
+      <label>Human model
+        <select id="model">
+          <option value="maia3-5m">Maia-3 5M (fast)</option>
+          <option value="maia3-23m">Maia-3 23M</option>
+          <option value="maia3-79m">Maia-3 79M (best)</option>
+        </select>
+      </label>
+      <label>Margin (cp) <input id="margin" type="number" min="0" max="500" step="10" value="50"></label>
+      <label>Candidates <input id="multipv" type="number" min="2" max="12" value="8"></label>
+      <label>Depth <input id="depth" type="number" min="8" max="24" value="16"></label>
+      <label class="check"><input id="leaf-engine" type="checkbox" checked> Stockfish view of replies</label>
+      <button id="analyze" class="primary" title="Analyse (A)">Analyse</button>
+    </form>
+
+    <div id="verdict" class="verdict" hidden></div>
+
+    <div id="empty" class="empty">
+      <p>Make moves on the board, or load a game, then press <b>Analyse</b>. The side to move is "you".</p>
+      <ol>
+        <li><b>Human instinct</b>: what a player of your rating would usually play here (Maia-3).</li>
+        <li><b>Engine candidates</b>: Stockfish's best moves, and which fall inside the margin.</li>
+        <li><b>Opponent replies</b>: how a player of your opponent's rating is likely to answer each candidate (Maia-3).</li>
+        <li><b>Outcomes</b>: your expected score after each reply, from human games (Maia-3 value head).</li>
+        <li><b>Ranking</b>: each candidate's expected score, averaged over the replies.</li>
+      </ol>
+    </div>
+
+    <div id="layers" hidden>
+      <article class="layer" id="layer0">
+        <header><span class="num">0</span><h2>Human instinct</h2>
+          <p>Maia-3's prediction of what a <span data-you-elo></span>-rated player moves here. Context only: not part of the ranking.</p></header>
+        <div class="chart" id="chart0"></div>
+      </article>
+
+      <article class="layer" id="layer1">
+        <header><span class="num">1</span><h2>Engine candidates</h2>
+          <p>Stockfish's top moves, by how far each falls below its best. Moves past the margin are shown but cannot be picked.</p></header>
+        <div class="chart" id="chart1"></div>
+      </article>
+
+      <article class="layer" id="layer2">
+        <header><span class="num">2</span><h2>Opponent replies</h2>
+          <p>For each candidate, how a <span data-opp-elo></span>-rated opponent is likely to reply. Segment width is probability; replies are kept until <span data-mass></span> is covered, then rescaled.</p></header>
+        <div class="chart" id="chart2"></div>
+      </article>
+
+      <article class="layer" id="layer3">
+        <header><span class="num">3</span><h2>Outcomes after each reply</h2>
+          <p>Your expected score once the reply is on the board. Same segments as layer 2, coloured by outcome.</p>
+          <div class="seg-toggle" role="radiogroup" aria-label="Outcome model">
+            <button data-outcome="maia" aria-pressed="true">Human games (Maia value head)</button>
+            <button data-outcome="engine" aria-pressed="false">Stockfish-implied</button>
+          </div>
+        </header>
+        <div class="chart" id="chart3"></div>
+        <div class="legend-scale" id="legend3"></div>
+      </article>
+
+      <article class="layer" id="layer4">
+        <header><span class="num">4</span><h2>Ranking</h2>
+          <p>Each candidate's expected score: reply probabilities from layer 2 times outcomes from layer 3, summed.</p>
+          <button id="table-toggle" class="link" aria-pressed="false">Show as table</button>
+        </header>
+        <div class="legend" id="legend4"></div>
+        <div class="chart" id="chart4"></div>
+        <div id="table4" hidden></div>
+      </article>
+
+      <p class="footnote">
+        value(move) = &Sigma;<sub>reply</sub> P(reply | rating) &times; expected score after reply.
+        Looks one reply ahead only. Maia-3 ignores clocks. Its value head runs slightly overconfident
+        in decided positions (phase 1). "Stockfish-implied" converts Stockfish's evaluation to a score with Lichess's
+        rating-agnostic formula. <span id="timings"></span>
+      </p>
+    </div>
+  </section>
+</main>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>
