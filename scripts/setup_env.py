@@ -215,8 +215,8 @@ Setup complete.
 Start the demo:
     {py} demo/server.py
 then open http://127.0.0.1:8765 (Explorer) or http://127.0.0.1:8765/eval (Evaluation).
-""" + ("" if os.environ.get("CHESS_LOCAL") or LOCAL == Path.home() / "chess-local" else
-       f"Set CHESS_LOCAL={LOCAL} before running the demo or scripts.\n"))
+""" + (f"CHESS_LOCAL is set to {LOCAL}: keep it set when running the demo or scripts.\n"
+       if os.environ.get("CHESS_LOCAL") else ""))
 
 
 if __name__ == "__main__":
