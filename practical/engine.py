@@ -1,13 +1,17 @@
 """Stockfish via python-chess (Stockfish is GPL-3.0; run as a separate process)."""
 from __future__ import annotations
 
+import os
+
 import chess
 import chess.engine
 
 from .paths import STOCKFISH
 
 
-def open_stockfish(threads: int = 8, hash_mb: int = 512) -> chess.engine.SimpleEngine:
+def open_stockfish(threads: int | None = 8, hash_mb: int = 512) -> chess.engine.SimpleEngine:
+    """Threads are capped at the machine's logical cores (8 was fastest on the reference laptop)."""
+    threads = max(1, min(threads or 8, os.cpu_count() or 1))
     eng = chess.engine.SimpleEngine.popen_uci(str(STOCKFISH))
     eng.configure({"Threads": threads, "Hash": hash_mb})
     return eng

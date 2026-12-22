@@ -23,7 +23,7 @@ MODEL_DIR = LOCAL / "models" / "maia2"
 
 
 class Maia2:
-    def __init__(self, kind: str = "blitz", device: str = "cuda"):
+    def __init__(self, kind: str = "blitz", device: str = "auto"):  # auto: CUDA, then MPS, then CPU
         self.model = m2model.from_pretrained(type=kind, device=device, save_root=str(MODEL_DIR))
         self.model.eval()
         self.device = next(self.model.parameters()).device
